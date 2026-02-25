@@ -1,3 +1,22 @@
 # Ralph Progress Log
 Started: Wed Feb 25 17:58:30 CET 2026
+
+## Codebase Patterns
+- Cargo workspace with 9 crates under `crates/` directory
+- Each daemon has a trait + stub implementation (stub allows everything)
+- Workspace dependencies defined in root Cargo.toml `[workspace.dependencies]`
+- Use `cargo fmt` before committing — clippy runs clean after fmt
+- Dev-only deps (like serde_json for tests) go in `[dev-dependencies]`
+- SimEvent ordering is reversed for BinaryHeap min-heap behavior
+
+---
+
+## 2026-02-25 - US-000
+- What was implemented: Full Cargo workspace scaffold with all 9 crates, GitHub Actions CI, Makefile, stub implementations for all daemon traits (PrivacyBroker, AgentGate, CryptoKernel, AuditLog, PolicyEngine)
+- Files changed: Cargo.toml, Makefile, .gitignore, .github/workflows/ci.yml, all crates/*/Cargo.toml and src/lib.rs files
+- **Learnings for future iterations:**
+  - Rust installed via rustup on this Mac (rustc 1.93.1)
+  - Tests that use serde_json::json!() need serde_json as a dev-dependency even if the main crate doesn't use it
+  - cargo fmt --check must pass before clippy (fmt issues can mask clippy findings)
+  - Branch is `open-mos/os-sim-mvp` as specified in PRD
 ---
