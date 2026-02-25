@@ -1,0 +1,9 @@
+[package]
+name = "open-mos-sim"
+version.workspace = true
+edition.workspace = true
+
+[dependencies]
+open-mos-types.workspace = true
+serde.workspace = true
+tracing.workspace = true

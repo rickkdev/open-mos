@@ -1,0 +1,19 @@
+[package]
+name = "open-mos-e2e"
+version.workspace = true
+edition.workspace = true
+
+[dependencies]
+open-mos-types.workspace = true
+open-mos-sim.workspace = true
+open-mos-privacyd.workspace = true
+open-mos-agentd.workspace = true
+open-mos-keyd.workspace = true
+open-mos-auditd.workspace = true
+open-mos-policy.workspace = true
+serde.workspace = true
+serde_json.workspace = true
+tracing.workspace = true
+
+[dev-dependencies]
+proptest.workspace = true

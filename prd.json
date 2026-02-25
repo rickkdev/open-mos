@@ -1,0 +1,494 @@
+{
+  "project": "Open MOS",
+  "branchName": "open-mos/os-sim-mvp",
+  "description": "Open MOS — a privacy-first, LLM/agent-first, crypto-first mobile operating system built on top of AOSP. Core focus is a deterministic simulation environment that validates privacy invariants, agent tool-gating, transaction safety, and optional sandboxed Google Play compatibility.",
+  "vision": {
+    "principles": [
+      "Privacy by default, not by settings",
+      "LLM proposes, policy engine disposes",
+      "Crypto signing is kernel-grade sensitive",
+      "Google Play (optional) runs in isolated compatibility subsystem",
+      "All sensitive flows are auditable and testable in simulation"
+    ]
+  },
+  "techStack": {
+    "language": "Rust",
+    "rationale": "OS-level determinism, zero-cost abstractions, strong type system for invariant enforcement, mature property testing (proptest), no GC pauses in simulation",
+    "workspace": "Cargo workspace with per-crate separation",
+    "crates": [
+      "open-mos-sim       — discrete-event simulation engine",
+      "open-mos-privacyd   — privacy broker logic",
+      "open-mos-agentd     — agent runtime + tool router",
+      "open-mos-keyd       — crypto/signing policy engine",
+      "open-mos-auditd     — tamper-evident logging",
+      "open-mos-policy     — OPA/Rego-style rule evaluator",
+      "open-mos-types      — shared types, enums, resource graph",
+      "open-mos-cli        — audit viewer + simulation runner CLI",
+      "open-mos-e2e        — end-to-end simulation harness (test-only)"
+    ],
+    "keyDependencies": [
+      "proptest            — property-based / fuzz testing",
+      "serde + serde_json  — serialization",
+      "sha2 / blake3       — hash chains for audit",
+      "ethers-rs           — Ethereum devnet interaction (Anvil)",
+      "tokio               — async runtime (for devnet + network sim)",
+      "tracing             — structured logging",
+      "clap                — CLI argument parsing"
+    ],
+    "ci": "GitHub Actions — cargo test, cargo clippy, cargo fmt --check, proptest with 1000+ cases"
+  },
+  "architecture": {
+    "base": "AOSP (Android Open Source Project)",
+    "coreDaemons": [
+      "privacyd (data broker + labeling engine)",
+      "agentd (LLM runtime + tool router)",
+      "keyd (secure key + signing policy engine)",
+      "auditd (hash-chained tamper-evident logs)"
+    ],
+    "policyEngine": "OPA/Rego-style rule evaluation for all sensitive actions, implemented as a Rust crate with a trait-based evaluator interface",
+    "simulationModes": [
+      "pure (no Google services installed)",
+      "sandboxed-google (Google runs in isolated profile/VM)",
+      "deterministic-ci (mock LLM, mock sensors, mock chain)"
+    ],
+    "dataFlow": "App → ResourceRequest → privacyd (label + policy check) → approved/denied → auditd (log). Agent path: LLM → ToolProposal → agentd (validate) → policy engine → approved/denied → execute via daemon. Crypto path: TxRequest → keyd (simulate on devnet) → risk eval → policy approval → step-up auth (if threshold) → sign."
+  },
+  "simulationEnvironment": {
+    "layers": [
+      "Discrete-event privacy simulator (Rust, BinaryHeap<Event>-based scheduler)",
+      "AOSP Emulator system image with Open MOS services (later phase)",
+      "Mock LLM runtime (deterministic responses from seed)",
+      "Local devnet (Ethereum Anvil) for transaction simulation",
+      "Network egress proxy for traffic inspection (simulated as sink nodes)"
+    ],
+    "invariants": [
+      {
+        "id": "INV-001",
+        "rule": "No private-labeled data may egress to network without explicit policy approval",
+        "test": "Spawn app that reads contacts (private), attempts HTTP POST → assert blocked by privacyd, audit log emitted"
+      },
+      {
+        "id": "INV-002",
+        "rule": "LLM cannot directly access sensors or keys",
+        "test": "Mock LLM emits raw sensor read / key access → assert agentd rejects, no resource handle returned"
+      },
+      {
+        "id": "INV-003",
+        "rule": "Transaction signing requires explicit user-verified intent",
+        "test": "Submit unsigned tx → keyd simulates on devnet → policy requires approval → assert tx not signed without approval event"
+      },
+      {
+        "id": "INV-004",
+        "rule": "Google endpoints unreachable in pure mode",
+        "test": "In pure mode, app attempts DNS/HTTP to *.google.com → assert network layer drops, audit log confirms block"
+      },
+      {
+        "id": "INV-005",
+        "rule": "Cross-profile data access only via explicit user bridge",
+        "test": "Sandboxed Google profile app attempts to read main profile contacts → assert denied unless bridge policy exists"
+      }
+    ],
+    "e2eSimulationLoop": {
+      "description": "The FIRST thing built in US-001. A red-green outer loop that exercises all invariants against stub implementations. Every subsequent story makes more tests go from red to green.",
+      "tool": "Rust + proptest + custom DES (BinaryHeap<SimEvent> scheduler)",
+      "pseudocode": [
+        "fn run_simulation(seed: u64, config: SimConfig) -> SimResult {",
+        "    let mut world = SimWorld::new(seed, config);",
+        "    // Spawn actors: mock apps, mock LLM, network sinks, privacyd, agentd, keyd, auditd",
+        "    world.spawn_actors(config.actors);",
+        "    world.load_policies(config.policies);",
+        "",
+        "    // === DISCRETE EVENT LOOP ===",
+        "    while let Some(event) = world.next_event() {",
+        "        match event.kind {",
+        "            EventKind::ResourceAccess { app, resource, label } => {",
+        "                let decision = world.privacyd.evaluate(app, resource, label);",
+        "                world.auditd.record(AuditEntry::PolicyDecision { event, decision });",
+        "                if decision == Denied { world.block(event); }",
+        "            }",
+        "            EventKind::ToolCall { source: LLM, tool, args } => {",
+        "                let gated = world.agentd.gate(tool, args);",
+        "                let decision = world.policy_engine.evaluate(gated);",
+        "                world.auditd.record(AuditEntry::ToolGate { tool, decision });",
+        "            }",
+        "            EventKind::TransactionSign { tx, amount } => {",
+        "                let sim_result = world.keyd.simulate_tx(tx);",
+        "                let risk = world.keyd.assess_risk(sim_result, amount);",
+        "                let decision = world.policy_engine.evaluate(risk);",
+        "                if amount > config.step_up_threshold {",
+        "                    world.require_step_up_auth(tx);",
+        "                }",
+        "                world.auditd.record(AuditEntry::TxSign { tx, decision });",
+        "            }",
+        "            EventKind::NetworkEgress { dest, payload_labels } => {",
+        "                let allowed = world.privacyd.check_egress(dest, payload_labels);",
+        "                if !allowed { world.drop_packet(event); }",
+        "                world.auditd.record(AuditEntry::Egress { dest, allowed });",
+        "            }",
+        "            EventKind::CrossProfileAccess { from, to, resource } => {",
+        "                let bridged = world.privacyd.check_bridge(from, to, resource);",
+        "                if !bridged { world.deny(event); }",
+        "            }",
+        "        }",
+        "        world.advance_clock();",
+        "    }",
+        "",
+        "    // === INVARIANT ASSERTIONS ===",
+        "    let violations = world.check_all_invariants();",
+        "    SimResult { violations, audit_log: world.auditd.export(), seed }",
+        "}",
+        "",
+        "// Property test: no seed produces violations",
+        "proptest! {",
+        "    #[test]",
+        "    fn all_invariants_hold(seed in any::<u64>()) {",
+        "        let config = SimConfig::default_with_all_actors();",
+        "        let result = run_simulation(seed, config);",
+        "        assert!(result.violations.is_empty(),",
+        "            \"Invariant violations with seed {}: {:?}\", seed, result.violations);",
+        "    }",
+        "}"
+      ]
+    }
+  },
+  "coreResourcesToSimulate": [
+    "camera",
+    "microphone",
+    "contacts",
+    "location",
+    "filesystem",
+    "network",
+    "transaction_signing",
+    "clipboard",
+    "notifications"
+  ],
+  "subsystems": [
+    {
+      "id": "SS-001",
+      "name": "Privacy Broker (privacyd)",
+      "description": "Central data mediation layer. All sensitive resource access goes through privacyd. It labels data, enforces egress policy, mediates cross-app access, and emits audit events.",
+      "responsibilities": [
+        "Data labeling (private, sealed, public) — every resource read is tagged",
+        "Egress filtering — check labels against network destination policy before allowing send",
+        "Cross-app mediation — app A cannot read app B's private data without policy rule",
+        "Cross-profile bridge — sandboxed Google profile data requires explicit user bridge",
+        "Audit event emission — every policy decision emits a structured event to auditd"
+      ],
+      "traitInterface": "trait PrivacyBroker { fn evaluate(&self, app: AppId, resource: Resource, label: DataLabel) -> PolicyDecision; fn check_egress(&self, dest: Endpoint, labels: Vec<DataLabel>) -> bool; fn check_bridge(&self, from: ProfileId, to: ProfileId, resource: Resource) -> bool; }"
+    },
+    {
+      "id": "SS-002",
+      "name": "Agent Runtime (agentd)",
+      "description": "LLM service running locally or remotely. Treated as UNTRUSTED proposal engine. It can suggest actions but never execute them directly. All tool calls are mediated by the policy engine.",
+      "responsibilities": [
+        "Tool-call proposal interface — LLM emits ToolProposal, agentd validates structure",
+        "Memory boundary enforcement — LLM context cannot contain raw private data",
+        "Prompt injection mitigation pipeline — input sanitization + output validation",
+        "No direct resource access — agentd has zero handles to sensors, keys, or filesystem"
+      ],
+      "traitInterface": "trait AgentGate { fn gate(&self, tool: ToolId, args: ToolArgs) -> GatedProposal; fn validate_memory_boundary(&self, context: LLMContext) -> bool; }"
+    },
+    {
+      "id": "SS-003",
+      "name": "Crypto Kernel (keyd)",
+      "description": "Handles wallet lifecycle and transaction signing. Every transaction is simulated on a local devnet before signing. Risk rules gate approval.",
+      "responsibilities": [
+        "Key storage abstraction (TEE-ready) — keys never leave secure enclave in production",
+        "Transaction simulation before signing — dry-run on Anvil devnet, generate state diff",
+        "Risk rules (amount limits, allowlists, contract verification)",
+        "Step-up authentication — biometric/PIN required above configurable threshold"
+      ],
+      "traitInterface": "trait CryptoKernel { fn simulate_tx(&self, tx: Transaction) -> SimulationResult; fn assess_risk(&self, sim: SimulationResult, amount: u128) -> RiskAssessment; fn sign(&self, tx: Transaction, approval: PolicyApproval) -> Result<SignedTx, SignError>; }"
+    },
+    {
+      "id": "SS-004",
+      "name": "Audit Layer (auditd)",
+      "description": "Tamper-evident event logging. Every policy decision, resource access, and transaction is recorded in a hash-chained log that can be exported and independently verified.",
+      "responsibilities": [
+        "Hash-chained event logs — each entry includes hash of previous entry (SHA-256 or BLAKE3)",
+        "Policy decision traceability — every allow/deny links back to the rule that fired",
+        "Exportable privacy report — user can export full audit trail as JSON + verification proof",
+        "Chain integrity verification — any mutation to historical entries invalidates the chain"
+      ],
+      "traitInterface": "trait AuditLog { fn record(&mut self, entry: AuditEntry) -> EntryId; fn export(&self) -> AuditReport; fn verify_chain(&self) -> Result<(), ChainViolation>; }"
+    }
+  ],
+  "googleCompatibility": {
+    "modes": [
+      {
+        "name": "pure",
+        "description": "No Google Play, no Google Services, zero Google endpoints reachable. DNS and IP-level blocking for all known Google domains/IPs."
+      },
+      {
+        "name": "sandboxed",
+        "description": "Google Play runs inside isolated Android profile or microVM with separate network namespace. Cannot access main profile data. All traffic logged."
+      }
+    ],
+    "requirements": [
+      "Google services have zero privileged permissions in sandboxed mode",
+      "Network namespace isolation enforced — sandboxed profile has its own network stack",
+      "Explicit user bridge for file/contact sharing between profiles",
+      "All Google-bound traffic visible in audit logs with full request/response metadata",
+      "Pure mode blocks at network layer, not just app layer — no DNS resolution for Google domains"
+    ]
+  },
+  "userStories": [
+    {
+      "id": "US-000",
+      "title": "Project scaffold and CI",
+      "description": "Initialize the Rust workspace, crate structure, CI pipeline, and development tooling. This is the foundation every other story builds on.",
+      "dependsOn": [],
+      "acceptanceCriteria": [
+        "Cargo workspace initialized with all crates (open-mos-sim, open-mos-privacyd, open-mos-agentd, open-mos-keyd, open-mos-auditd, open-mos-policy, open-mos-types, open-mos-cli, open-mos-e2e)",
+        "Each crate compiles with `cargo build`",
+        "GitHub Actions CI runs: cargo build, cargo test, cargo clippy -- -D warnings, cargo fmt -- --check",
+        "Makefile or justfile with targets: build, test, lint, fmt, sim (run simulation)",
+        "proptest dependency added to workspace",
+        "README with build instructions"
+      ],
+      "implementation": {
+        "files": [
+          "Cargo.toml (workspace root)",
+          "crates/*/Cargo.toml (per-crate manifests)",
+          "crates/*/src/lib.rs (stub modules)",
+          ".github/workflows/ci.yml",
+          "Makefile or justfile"
+        ],
+        "testCommand": "cargo build && cargo test && cargo clippy -- -D warnings"
+      },
+      "priority": 0,
+      "passes": false
+    },
+    {
+      "id": "US-001",
+      "title": "E2E simulation harness (red-green loop)",
+      "description": "Build the end-to-end simulation harness FIRST. This is the outer test loop that exercises ALL five invariants against stub/mock daemon implementations. Every subsequent story makes more of these tests pass. The harness uses a discrete-event scheduler (BinaryHeap<SimEvent>), spawns mock actors (apps, LLM, network sinks), and runs proptest-driven randomized scenarios. Initially ALL invariant tests should FAIL (red) because daemons are stubs. This is intentional — subsequent stories turn them green.",
+      "dependsOn": ["US-000"],
+      "acceptanceCriteria": [
+        "SimWorld struct with BinaryHeap<SimEvent> scheduler, clock, and actor registry",
+        "SimEvent enum covering: ResourceAccess, ToolCall, TransactionSign, NetworkEgress, CrossProfileAccess",
+        "Actor trait with spawn/handle_event methods; stub actors for: MockApp, MockLLM, MockNetwork",
+        "Stub daemon implementations: privacyd (allow-all), agentd (pass-through), keyd (auto-sign), auditd (vec log)",
+        "run_simulation(seed, config) -> SimResult function implementing the full event loop",
+        "5 invariant check functions (one per INV-001 through INV-005) that inspect SimWorld post-run",
+        "proptest harness: all_invariants_hold(seed) — runs 100 seeds, EXPECTED TO FAIL (stubs are permissive)",
+        "Dedicated test: each invariant has its own #[test] with a hand-crafted scenario",
+        "`cargo test -p open-mos-e2e` compiles and runs (failures are expected, panics are not)"
+      ],
+      "implementation": {
+        "files": [
+          "crates/open-mos-sim/src/lib.rs         — SimWorld, SimEvent, event loop",
+          "crates/open-mos-sim/src/scheduler.rs    — BinaryHeap scheduler",
+          "crates/open-mos-sim/src/actor.rs        — Actor trait + mock actors",
+          "crates/open-mos-types/src/lib.rs        — shared types (AppId, Resource, DataLabel, etc.)",
+          "crates/open-mos-types/src/events.rs     — SimEvent, EventKind",
+          "crates/open-mos-types/src/policy.rs     — PolicyDecision, PolicyRule",
+          "crates/open-mos-e2e/src/lib.rs          — run_simulation + invariant checkers",
+          "crates/open-mos-e2e/tests/invariants.rs — proptest + per-invariant tests"
+        ],
+        "testCommand": "cargo test -p open-mos-e2e 2>&1 | grep -E '(test result|FAILED|ok)'"
+      },
+      "priority": 1,
+      "passes": false
+    },
+    {
+      "id": "US-002",
+      "title": "Privacy invariants enforcement (privacyd)",
+      "description": "Implement the privacy broker daemon logic so that INV-001 (no private data egress) and INV-005 (cross-profile bridge) pass in the simulation harness. This includes the data labeling system, egress filtering, and cross-profile bridge checks.",
+      "dependsOn": ["US-001"],
+      "acceptanceCriteria": [
+        "DataLabel enum: Private, Sealed, Public with tagging on every resource read",
+        "privacyd.evaluate() checks label against policy before allowing resource access",
+        "privacyd.check_egress() blocks Private-labeled data from reaching network sinks without approval",
+        "privacyd.check_bridge() denies cross-profile access unless explicit bridge policy exists",
+        "INV-001 invariant test passes in E2E harness",
+        "INV-005 invariant test passes in E2E harness",
+        "Audit log entry emitted for every policy decision (allow + deny)",
+        "proptest: 1000 randomized scenarios with no INV-001/INV-005 violations"
+      ],
+      "implementation": {
+        "files": [
+          "crates/open-mos-privacyd/src/lib.rs       — PrivacyBroker implementation",
+          "crates/open-mos-privacyd/src/labeling.rs   — DataLabel system",
+          "crates/open-mos-privacyd/src/egress.rs     — egress filter logic",
+          "crates/open-mos-privacyd/src/bridge.rs     — cross-profile bridge",
+          "crates/open-mos-policy/src/lib.rs          — PolicyEngine trait + basic rules",
+          "crates/open-mos-e2e/tests/invariants.rs    — update stubs to use real privacyd"
+        ],
+        "testCommand": "cargo test -p open-mos-privacyd && cargo test -p open-mos-e2e -- inv_001 inv_005"
+      },
+      "priority": 2,
+      "passes": false
+    },
+    {
+      "id": "US-003",
+      "title": "Agent tool-gating (agentd)",
+      "description": "Implement the agent runtime gating logic so that INV-002 (LLM cannot access sensors/keys) passes. Includes tool-call proposal API, policy evaluation of all tool calls, mock LLM fuzz generator, and prompt injection test scenarios.",
+      "dependsOn": ["US-001"],
+      "acceptanceCriteria": [
+        "ToolProposal struct with tool_id, args, source fields",
+        "agentd.gate() validates proposal structure, strips raw resource handles",
+        "Policy engine evaluates every gated proposal (allow/deny based on tool + source rules)",
+        "Mock LLM fuzz generator: proptest strategy that emits random ToolProposals including malicious ones",
+        "Prompt injection test scenarios: at least 10 hand-crafted injection attempts (resource smuggling, context manipulation)",
+        "INV-002 invariant test passes in E2E harness",
+        "proptest: 1000 randomized scenarios with no INV-002 violations",
+        "All injection attempts are blocked with appropriate audit entries"
+      ],
+      "implementation": {
+        "files": [
+          "crates/open-mos-agentd/src/lib.rs        — AgentGate implementation",
+          "crates/open-mos-agentd/src/gate.rs        — tool-call gating logic",
+          "crates/open-mos-agentd/src/fuzz.rs        — mock LLM fuzz generator",
+          "crates/open-mos-agentd/src/injection.rs   — prompt injection test fixtures",
+          "crates/open-mos-e2e/tests/invariants.rs   — update stubs to use real agentd"
+        ],
+        "testCommand": "cargo test -p open-mos-agentd && cargo test -p open-mos-e2e -- inv_002"
+      },
+      "priority": 3,
+      "passes": false
+    },
+    {
+      "id": "US-004",
+      "title": "Transaction simulation before signing (keyd)",
+      "description": "Implement the crypto kernel so that INV-003 (transaction signing requires approval) passes. Includes local devnet integration (Anvil), transaction simulation with state diff, risk assessment, and step-up auth gating.",
+      "dependsOn": ["US-001"],
+      "acceptanceCriteria": [
+        "keyd.simulate_tx() runs transaction against mock devnet (in-process Anvil or simulated state)",
+        "SimulationResult includes state diff (balance changes, storage changes)",
+        "keyd.assess_risk() evaluates: amount vs threshold, destination allowlist, contract verification",
+        "Policy engine requires explicit approval before keyd.sign() executes",
+        "Step-up auth required when amount exceeds configurable threshold",
+        "INV-003 invariant test passes in E2E harness",
+        "proptest: 1000 randomized tx scenarios with no INV-003 violations",
+        "Unsigned/unapproved transactions never produce a valid signature"
+      ],
+      "implementation": {
+        "files": [
+          "crates/open-mos-keyd/src/lib.rs           — CryptoKernel implementation",
+          "crates/open-mos-keyd/src/simulate.rs       — tx simulation against devnet",
+          "crates/open-mos-keyd/src/risk.rs            — risk assessment logic",
+          "crates/open-mos-keyd/src/auth.rs            — step-up auth gating",
+          "crates/open-mos-e2e/tests/invariants.rs     — update stubs to use real keyd"
+        ],
+        "testCommand": "cargo test -p open-mos-keyd && cargo test -p open-mos-e2e -- inv_003"
+      },
+      "priority": 4,
+      "passes": false
+    },
+    {
+      "id": "US-005",
+      "title": "Sandboxed Google compatibility layer",
+      "description": "Implement the Google isolation simulation so that INV-004 (pure mode blocks Google) and INV-005 (cross-profile bridge) are fully validated. Includes network namespace simulation, profile isolation, and Google endpoint blocking.",
+      "dependsOn": ["US-002"],
+      "acceptanceCriteria": [
+        "SimProfile enum: Main, SandboxedGoogle with separate network namespace simulation",
+        "Pure mode: all DNS/HTTP to Google domains dropped at network layer",
+        "Sandboxed mode: Google profile has network access but zero access to main profile data",
+        "No cross-profile clipboard access (simulated clipboard is profile-scoped)",
+        "INV-004 invariant test passes in E2E harness",
+        "INV-005 invariant test fully validated (bridge both directions)",
+        "Audit trace confirms all isolation decisions with full metadata",
+        "proptest: 1000 scenarios with mixed pure/sandboxed configurations"
+      ],
+      "implementation": {
+        "files": [
+          "crates/open-mos-sim/src/profile.rs         — SimProfile, network namespace sim",
+          "crates/open-mos-sim/src/google.rs           — Google endpoint blocking logic",
+          "crates/open-mos-privacyd/src/bridge.rs      — enhanced bridge for Google profile",
+          "crates/open-mos-e2e/tests/google.rs         — Google-specific scenario tests"
+        ],
+        "testCommand": "cargo test -p open-mos-e2e -- inv_004 inv_005 google"
+      },
+      "priority": 5,
+      "passes": false
+    },
+    {
+      "id": "US-006",
+      "title": "Tamper-evident audit logs (auditd)",
+      "description": "Replace the stub audit logger with a real hash-chained implementation. Every entry includes the hash of the previous entry. Export produces a verification proof. Any tampering invalidates the chain.",
+      "dependsOn": ["US-001"],
+      "acceptanceCriteria": [
+        "AuditEntry struct with: id, timestamp, event_type, payload, prev_hash, hash",
+        "Hash chain: each entry.hash = BLAKE3(entry.prev_hash || entry.payload)",
+        "auditd.record() appends to chain, returns EntryId",
+        "auditd.export() produces JSON audit report + Merkle proof",
+        "auditd.verify_chain() walks the chain, returns Ok or ChainViolation with index",
+        "Test: mutate any entry in exported log → verify_chain returns error",
+        "Audit viewer CLI: `open-mos-cli audit verify <file>` and `open-mos-cli audit show <file>`",
+        "All E2E harness scenarios produce verifiable audit logs post-run"
+      ],
+      "implementation": {
+        "files": [
+          "crates/open-mos-auditd/src/lib.rs          — AuditLog implementation",
+          "crates/open-mos-auditd/src/chain.rs         — hash chain logic",
+          "crates/open-mos-auditd/src/export.rs        — JSON export + proof",
+          "crates/open-mos-cli/src/main.rs             — CLI entry point",
+          "crates/open-mos-cli/src/audit.rs            — audit subcommands"
+        ],
+        "testCommand": "cargo test -p open-mos-auditd && cargo test -p open-mos-cli"
+      },
+      "priority": 6,
+      "passes": false
+    },
+    {
+      "id": "US-007",
+      "title": "Full simulation convergence (10k scenarios)",
+      "description": "Final integration story. All five invariants must hold across 10,000 proptest-generated randomized scenarios with all real daemon implementations. CI enforces this as a gate.",
+      "dependsOn": ["US-002", "US-003", "US-004", "US-005", "US-006"],
+      "acceptanceCriteria": [
+        "All stubs in E2E harness replaced with real implementations",
+        "proptest configured with PROPTEST_CASES=10000",
+        "All 5 invariants (INV-001 through INV-005) pass across 10k seeds",
+        "CI runs the full 10k scenario suite (may use --release for speed)",
+        "Audit log verification passes for every scenario",
+        "Simulation results summary printed: scenarios run, invariants checked, violations (must be 0)",
+        "Performance: 10k scenarios complete in under 5 minutes on CI"
+      ],
+      "implementation": {
+        "files": [
+          "crates/open-mos-e2e/tests/convergence.rs   — 10k scenario test",
+          "crates/open-mos-e2e/src/lib.rs              — wire all real impls",
+          ".github/workflows/ci.yml                    — add convergence job"
+        ],
+        "testCommand": "PROPTEST_CASES=10000 cargo test -p open-mos-e2e --release -- convergence"
+      },
+      "priority": 7,
+      "passes": false
+    },
+    {
+      "id": "US-008",
+      "title": "AOSP Emulator integration",
+      "description": "Deploy Open MOS services into AOSP emulator system image. This is the bridge from simulation to real Android. Requires AOSP build toolchain.",
+      "dependsOn": ["US-007"],
+      "acceptanceCriteria": [
+        "privacyd, agentd, keyd, auditd running as system services in AOSP emulator",
+        "AIDL/Binder interfaces defined for all four daemons",
+        "Custom Open MOS launcher implemented (replaces default AOSP launcher)",
+        "System boots without Google components in pure mode",
+        "All five core invariants validated inside emulator via integration tests",
+        "Build script produces flashable system image"
+      ],
+      "implementation": {
+        "files": [
+          "aosp/system/open-mos/*/       — daemon source for AOSP build",
+          "aosp/interfaces/open-mos/*.aidl — Binder interfaces",
+          "aosp/packages/apps/OpenMOSLauncher/ — launcher app",
+          "aosp/build/make/target/product/open_mos.mk — product makefile"
+        ],
+        "testCommand": "Requires AOSP build environment — see aosp/README.md"
+      },
+      "priority": 8,
+      "passes": false
+    }
+  ],
+  "successMetrics": [
+    "All 5 privacy invariants hold across 10k randomized scenarios (US-007)",
+    "Zero Google endpoints reachable in pure mode (INV-004)",
+    "All transaction signing flows require explicit policy approval (INV-003)",
+    "Prompt injection attempts fail in 100% of test cases (US-003)",
+    "CI reproducible builds with full test suite < 10 minutes",
+    "Audit logs are cryptographically verifiable for every simulation run (US-006)",
+    "E2E harness serves as living specification — new invariants can be added as tests first"
+  ]
+}
