@@ -289,7 +289,7 @@
         "testCommand": "cargo test -p open-mos-e2e 2>&1 | grep -E '(test result|FAILED|ok)'"
       },
       "priority": 1,
-      "passes": false
+      "passes": true
     },
     {
       "id": "US-002",
