@@ -35,7 +35,7 @@
     {
       "id": "US-000",
       "title": "Project scaffold and CI",
-      "description": "Create the Android project structure from scratch. Set up Gradle with Kotlin DSL, configure Jetpack Compose, Hilt, Room, Navigation, and all base dependencies. Set up GitHub Actions CI to build and run lint on every push. This is the foundation everything else builds on.",
+      "description": "Create the Android project structure from scratch. Set up Gradle with Kotlin DSL, configure Jetpack Compose, Hilt, Room, Navigation, and all base dependencies. Set up GitHub Actions CI to build and run lint on every push.",
       "testYourself": "Clone the repo. Open in Android Studio. Gradle sync succeeds. Build completes with zero errors. CI pipeline runs on push and passes.",
       "acceptanceCriteria": [
         "Android project created with Kotlin + Jetpack Compose + Gradle KTS",
@@ -54,7 +54,7 @@
     {
       "id": "US-001",
       "title": "Empty Android app on emulator",
-      "description": "Get the scaffolded app running on the emulator. Just a blank screen with 'Open MOS' text centered. Proves the toolchain works end to end — Android Studio, Gradle, emulator, everything talks to each other.",
+      "description": "Get the scaffolded app running on the emulator. Just a blank screen with 'Open MOS' text centered. Proves the toolchain works end to end.",
       "testYourself": "Open Android Studio. Click Run. The emulator boots and shows your app with 'Open MOS' on a blank screen.",
       "acceptanceCriteria": [
         "App compiles with zero errors",
@@ -68,8 +68,8 @@
     {
       "id": "US-002",
       "title": "Register as a launcher",
-      "description": "Make the app register as a home screen replacement. When you press the home button, Android asks if you want to use Open MOS or the default launcher. Pick Open MOS and it becomes your home screen.",
-      "testYourself": "Run the app. Press the home button. Android should ask you to pick a launcher — choose Open MOS. Now every time you press home, you see Open MOS instead of the normal app grid.",
+      "description": "Make the app register as a home screen replacement. When you press the home button, Android asks if you want to use Open MOS or the default launcher.",
+      "testYourself": "Run the app. Press the home button. Android should ask you to pick a launcher — choose Open MOS. Now every time you press home, you see Open MOS.",
       "acceptanceCriteria": [
         "App declares launcher intent in AndroidManifest",
         "Android shows Open MOS as a launcher option when pressing home",
@@ -82,8 +82,8 @@
     {
       "id": "US-003",
       "title": "App drawer",
-      "description": "Add an app drawer so you can still access all your apps. Swipe up from the bottom of the home screen and you see a grid of all installed apps with their icons and names. Tap one to open it.",
-      "testYourself": "From the Open MOS home screen, swipe up. You should see all your apps listed (Settings, Camera, Contacts, etc.) with their icons. Tap Settings — it should open. Press home — you're back to Open MOS.",
+      "description": "Swipe up from the home screen to see a grid of all installed apps with icons and names. Tap one to open it.",
+      "testYourself": "From the Open MOS home screen, swipe up. You should see all your apps listed with their icons. Tap Settings — it should open. Press home — you're back to Open MOS.",
       "acceptanceCriteria": [
         "Swipe up gesture from home screen opens app drawer",
         "Lists all installed apps with icon and name (loaded via Coil)",
@@ -96,9 +96,9 @@
     },
     {
       "id": "US-004",
-      "title": "Chat input box",
-      "description": "Add a chat input box at the bottom of the home screen. You can type a message and hit send. The message appears as a bubble on screen. No AI yet — messages just echo back as 'AI response coming soon'. This is the skeleton the AI will live in.",
-      "testYourself": "On the home screen, tap the text box at the bottom. Type 'hello'. Tap send. You should see your message appear as a bubble on the right. A placeholder response appears on the left saying something like 'AI not connected yet'.",
+      "title": "Chat input box with echo responses",
+      "description": "Add a chat input box at the bottom of the home screen. Type a message, hit send, it appears as a bubble. No AI yet — messages echo back with a placeholder response.",
+      "testYourself": "Tap the text box at the bottom. Type 'hello'. Tap send. Your message appears as a right-aligned bubble. A placeholder response appears on the left.",
       "acceptanceCriteria": [
         "Text input field fixed at the bottom of the home screen",
         "Send button (arrow icon) next to the input",
@@ -112,76 +112,127 @@
     },
     {
       "id": "US-005",
-      "title": "Save conversations",
-      "description": "Conversations should survive closing the app. Store all messages in a local Room database. When you reopen the app, your chat history is right there. You can also start a new conversation and switch between them. This must land before the API integration so messages persist from the start.",
-      "testYourself": "Send a few placeholder messages. Close the app completely (swipe it away). Reopen it — your messages should all still be there. Tap 'new chat' — you get a fresh conversation. Tap back on the old one — it's still there.",
+      "title": "Room database for messages",
+      "description": "Create the Room entities and DAOs for messages and conversations. Store messages locally so they survive app restarts. When the app opens, load the most recent conversation's messages.",
+      "testYourself": "Send a few placeholder messages. Force-close the app. Reopen it — your messages should all still be there.",
       "acceptanceCriteria": [
-        "Messages stored in Room database",
-        "Chat history loads when app starts",
-        "New conversation button creates a fresh chat",
-        "Conversation list accessible (sidebar or screen)",
-        "Each conversation shows preview of last message and timestamp",
-        "Switching between conversations loads the correct history"
+        "Message entity with: id, conversationId, role (user/assistant), content, timestamp",
+        "Conversation entity with: id, title, createdAt, updatedAt",
+        "DAO methods for insert, query by conversation, delete",
+        "Messages persist across app restarts",
+        "Most recent conversation loads automatically on app start"
       ],
       "priority": 5,
       "passes": false
     },
     {
       "id": "US-006",
-      "title": "Connect to Claude API",
-      "description": "Wire the chat to a real AI. Add a simple settings screen where you paste your Claude API key. Now when you type a message, it actually goes to Claude and you get a real response back. API key stored securely via EncryptedSharedPreferences.",
-      "testYourself": "Go to settings (gear icon on home screen). Paste your Claude API key. Go back to home. Type 'What is Open MOS?' — you should get an actual AI response. Type a follow-up question — it should understand the context.",
+      "title": "Multi-conversation support",
+      "description": "Add the ability to create new conversations and switch between them. A conversation list shows all past chats with a preview of the last message and timestamp.",
+      "testYourself": "Tap 'new chat' — you get a fresh conversation. Tap back to the conversation list — you see both chats. Tap the old one — your old messages are there.",
       "acceptanceCriteria": [
-        "Settings screen accessible from home screen (gear icon)",
-        "Text field to paste Claude API key (masked after entry)",
-        "API key stored using EncryptedSharedPreferences (never plaintext)",
-        "Messages sent to Claude API with conversation context",
-        "AI responses appear as left-aligned bubbles",
-        "Loading indicator while waiting for response",
-        "Error message if API key is missing or invalid",
-        "Conversation context maintained within a session",
-        "Graceful error handling when network is unavailable"
+        "New conversation button creates a fresh chat",
+        "Conversation list accessible (sidebar or screen)",
+        "Each conversation shows preview of last message and timestamp",
+        "Switching between conversations loads the correct history",
+        "Delete a conversation removes it and its messages"
       ],
       "priority": 6,
       "passes": false
     },
     {
       "id": "US-007",
-      "title": "Streaming responses",
-      "description": "AI responses should appear word-by-word as they're generated, not all at once after a long wait. Like watching someone type in real-time. This makes the AI feel alive and responsive.",
-      "testYourself": "Ask the AI a question that requires a long answer, like 'explain how phones work'. The response should appear word by word, streaming in real-time, instead of waiting 10 seconds and then showing the whole thing at once.",
+      "title": "Settings screen with secure API key storage",
+      "description": "Add a settings screen accessible from the home screen (gear icon). Include a text field to paste an API key. Store it securely using EncryptedSharedPreferences — never plaintext.",
+      "testYourself": "Tap the gear icon. Paste an API key. Go back. Reopen settings — the key shows as masked dots. The key is stored encrypted on the device.",
       "acceptanceCriteria": [
-        "Claude API called with streaming enabled",
-        "Response text appears incrementally as tokens arrive",
-        "Chat auto-scrolls as new text appears",
-        "Send button disabled while response is streaming",
-        "Stop button appears during streaming to cancel"
+        "Settings screen accessible from home screen (gear icon)",
+        "Text field to paste API key (masked after entry)",
+        "API key stored using EncryptedSharedPreferences (never plaintext)",
+        "Clear/delete API key option",
+        "Settings screen uses Compose Navigation (not a separate activity)"
       ],
       "priority": 7,
       "passes": false
     },
     {
       "id": "US-008",
-      "title": "Onboarding and first-run experience",
-      "description": "When the app launches for the first time, guide the user through what Open MOS is and what it needs. Explain the concept, ask for optional API key setup, request necessary permissions. After onboarding, the user lands on the home screen ready to go.",
-      "testYourself": "Uninstall and reinstall the app. On first launch you see a welcome screen explaining Open MOS. Swipe through 2-3 intro cards. Optionally paste an API key. Tap 'Get Started' and you land on the home screen. Next launch skips onboarding entirely.",
+      "title": "Wire chat to cloud API",
+      "description": "When a user sends a message and an API key is configured, send the message to the cloud API and display the response as a left-aligned bubble. Include conversation context so follow-up questions work.",
+      "testYourself": "Configure your API key in settings. Type 'What is 2+2?' — you should get a real AI response. Ask a follow-up — it understands the context.",
       "acceptanceCriteria": [
-        "First-run detection (shared preference flag)",
-        "Welcome screen with 2-3 swipeable intro cards explaining the concept",
-        "Optional API key entry during onboarding (can skip)",
-        "Request launcher permission prompt",
-        "Get Started button lands on the home screen",
-        "Subsequent launches skip onboarding entirely",
-        "Onboarding can be re-triggered from settings"
+        "Messages sent to cloud API with conversation context",
+        "AI responses appear as left-aligned bubbles",
+        "Conversation context maintained within a session",
+        "Loading indicator while waiting for response"
       ],
       "priority": 8,
       "passes": false
     },
     {
       "id": "US-009",
+      "title": "API error handling",
+      "description": "Handle all the ways the API call can fail gracefully — missing key, invalid key, network down, rate limits, timeouts. Show clear error messages to the user instead of crashing.",
+      "testYourself": "Remove your API key and send a message — you see 'No API key configured'. Put in a bad key — 'Invalid API key'. Turn off wifi — 'No internet connection'. Each error is clear and actionable.",
+      "acceptanceCriteria": [
+        "Error message if API key is missing",
+        "Error message if API key is invalid (401)",
+        "Error message when network is unavailable",
+        "Error message on rate limit (429) with retry suggestion",
+        "Error message on timeout",
+        "Errors appear as system messages in the chat (not crashes or toasts)"
+      ],
+      "priority": 9,
+      "passes": false
+    },
+    {
+      "id": "US-010",
+      "title": "Streaming responses",
+      "description": "AI responses appear word-by-word as they're generated, not all at once after a long wait. Makes the AI feel alive and responsive.",
+      "testYourself": "Ask a question that requires a long answer. The response should appear word by word, streaming in real-time.",
+      "acceptanceCriteria": [
+        "Cloud API called with streaming enabled",
+        "Response text appears incrementally as tokens arrive",
+        "Chat auto-scrolls as new text appears",
+        "Send button disabled while response is streaming",
+        "Stop button appears during streaming to cancel"
+      ],
+      "priority": 10,
+      "passes": false
+    },
+    {
+      "id": "US-011",
+      "title": "Onboarding — welcome cards",
+      "description": "When the app launches for the first time, show 2-3 swipeable intro cards explaining what Open MOS is. A 'Get Started' button lands on the home screen. Subsequent launches skip onboarding.",
+      "testYourself": "Uninstall and reinstall the app. First launch shows welcome cards. Swipe through them. Tap 'Get Started' — you land on the home screen. Next launch goes straight to home.",
+      "acceptanceCriteria": [
+        "First-run detection (shared preference flag)",
+        "Welcome screen with 2-3 swipeable intro cards explaining the concept",
+        "Get Started button lands on the home screen",
+        "Subsequent launches skip onboarding entirely"
+      ],
+      "priority": 11,
+      "passes": false
+    },
+    {
+      "id": "US-012",
+      "title": "Onboarding — optional API key and permissions",
+      "description": "During onboarding, offer an optional step to paste an API key (can skip) and request launcher permission. Onboarding can be re-triggered from settings.",
+      "testYourself": "During onboarding, paste an API key on the optional step. Skip it on another install — still works. Check settings — there's an option to re-run onboarding.",
+      "acceptanceCriteria": [
+        "Optional API key entry during onboarding (can skip)",
+        "Request launcher permission prompt",
+        "Onboarding can be re-triggered from settings",
+        "Skipping API key still completes onboarding successfully"
+      ],
+      "priority": 12,
+      "passes": false
+    },
+    {
+      "id": "US-013",
       "title": "Model manager — list available models",
-      "description": "Add a model manager screen that shows AI models you can download to your phone. For now it's just a list — names, sizes, descriptions. No actual downloading yet. This is the 'store' where you'll browse local models.",
-      "testYourself": "Tap the model icon in the top bar. You see a list of models: 'Llama 3.2 1B (700MB) — Fast, good for simple tasks', 'Phi-3 Mini (2.3GB) — Balanced speed and quality', etc. Each shows name, size, and a short description. No download buttons yet.",
+      "description": "Add a model manager screen showing AI models you could download to your phone. Hardcoded list with names, sizes, descriptions. No downloading yet.",
+      "testYourself": "Tap the model icon in the top bar. You see a list of models with name, size, and description. Each shows 'not downloaded'.",
       "acceptanceCriteria": [
         "Model manager screen accessible from home screen",
         "Hardcoded list of 3-4 available models with name, parameter count, file size, description",
@@ -189,238 +240,493 @@
         "Shows current active model at the top",
         "Clean list UI with model cards"
       ],
-      "priority": 9,
-      "passes": false
-    },
-    {
-      "id": "US-010",
-      "title": "Download a local model",
-      "description": "Add download functionality to the model manager. Tap a model, it downloads to your phone with a progress bar. Once downloaded, you can select it as your active model. The file is stored on the device.",
-      "testYourself": "Go to model manager. Tap download on the smallest model. Watch the progress bar fill up. Once done, the model shows as 'Downloaded' with a green checkmark. Tap 'Use this model' — it becomes your active model. You can also delete it to free space.",
-      "acceptanceCriteria": [
-        "Download button on each model card",
-        "Progress bar showing download percentage",
-        "Model files stored in app's internal storage",
-        "Downloaded models show green 'Downloaded' badge",
-        "Delete button to remove downloaded models",
-        "Shows available phone storage vs model size before downloading",
-        "Download continues if you leave the screen (background download)",
-        "Download and UI testable on emulator; actual inference requires physical device"
-      ],
-      "priority": 10,
-      "passes": false
-    },
-    {
-      "id": "US-011",
-      "title": "Chat with a local model",
-      "description": "Wire up the local model so you can actually chat with it. When you select a local model as active, your messages go to on-device inference instead of Claude. Works without internet. This is the big moment — AI running entirely on your phone.",
-      "testYourself": "Download a local model on a physical device. Set it as active. Turn on airplane mode. Type 'Hello, who are you?' — you should get a response with zero internet. The response may be slower and simpler than Claude, but it works offline.",
-      "acceptanceCriteria": [
-        "llama.cpp or MLC LLM integrated for on-device inference",
-        "When local model is active, messages go to local inference instead of API",
-        "Chat shows which model is active in the header",
-        "Works in airplane mode (no internet required)",
-        "Response speed is reasonable (tokens appear within a few seconds)",
-        "If model is too large for device, show a clear error instead of crashing",
-        "If device lacks GPU capability, show a clear message explaining limitations",
-        "Requires physical device for inference testing — emulator limited to UI flows only",
-        "Mock inference mode available for emulator development and UI testing"
-      ],
-      "priority": 11,
-      "passes": false
-    },
-    {
-      "id": "US-012",
-      "title": "Model switcher in chat",
-      "description": "Add a quick way to switch models without leaving the chat. Tap the model name in the chat header and a dropdown shows all available models (local + cloud). Pick one and your next message goes to that model.",
-      "testYourself": "While chatting, tap the model name at the top. A dropdown appears showing 'Claude (cloud)', 'Llama 3.2 (local)', etc. with green dots for available ones. Tap a different model — the header updates. Send a message — it goes to the new model.",
-      "acceptanceCriteria": [
-        "Model name shown in chat header is tappable",
-        "Dropdown lists all available models (downloaded local + configured cloud)",
-        "Each model shows: name, type (local/cloud), status (available/unavailable)",
-        "Selecting a model switches future messages to that model",
-        "Previous messages in the conversation stay attributed to their original model",
-        "Each message bubble shows a small label of which model generated it"
-      ],
-      "priority": 12,
-      "passes": false
-    },
-    {
-      "id": "US-013",
-      "title": "Smart routing — auto pick local vs cloud",
-      "description": "Instead of manually switching, the AI picks the right model automatically. Uses a keyword/heuristic classifier: short factual questions and simple tasks route to the fast local model; long, creative, or multi-step requests route to the cloud model. User can see and override the routing decision.",
-      "testYourself": "Set routing to 'auto' in settings. Ask 'what is 2+2?' — should route to local. Ask 'write me a poem about the ocean in the style of Shakespeare' — should route to cloud. Each message shows which model handled it. Tap the label to resend to a different model.",
-      "acceptanceCriteria": [
-        "Settings option: routing mode (always local / always cloud / auto)",
-        "Auto mode uses keyword/length heuristic classifier (not a separate ML model)",
-        "Heuristic rules: short queries (<15 words, no creative keywords) → local; longer/complex → cloud",
-        "Creative keywords list: write, compose, explain in detail, analyze, summarize long text, etc.",
-        "Each message shows which model handled it with a small label",
-        "Falls back to local if cloud is unavailable (no network)",
-        "Falls back to cloud if no local model downloaded",
-        "User can tap any message's model label to resend to a different model",
-        "Routing decision visible before sending (optional preview in settings)",
-        "Requires physical device for local model inference testing"
-      ],
       "priority": 13,
       "passes": false
     },
     {
       "id": "US-014",
-      "title": "Provider hub — add multiple AI services",
-      "description": "Expand settings to manage multiple AI providers. Add OpenAI, a local Ollama server, or any OpenAI-compatible API alongside Claude. Each provider shows its connection status. All API keys stored via EncryptedSharedPreferences.",
-      "testYourself": "Go to settings > Providers. Claude is there. Tap 'Add Provider', choose OpenAI, paste an API key. Both show green 'connected' dots. Add a custom URL for Ollama. Test connection — shows success or error.",
+      "title": "Download a model with progress",
+      "description": "Add a download button on each model card. Tapping it downloads the model file with a visible progress bar. Once done, the model shows a 'Downloaded' badge.",
+      "testYourself": "Tap download on a model. Watch the progress bar fill up. Once done, it shows 'Downloaded' with a green badge.",
       "acceptanceCriteria": [
-        "Provider list in settings showing all configured AI services",
-        "Built-in templates: Claude, OpenAI, Ollama, Custom (OpenAI-compatible)",
-        "Each provider: name, API key (masked), endpoint URL, connection status",
-        "All API keys stored via EncryptedSharedPreferences",
-        "Add/edit/delete providers",
-        "Test connection button that verifies the API works",
-        "Providers available in the model switcher alongside local models"
+        "Download button on each model card",
+        "Progress bar showing download percentage",
+        "Model files stored in app's internal storage",
+        "Downloaded models show green 'Downloaded' badge",
+        "Download and UI testable on emulator"
       ],
       "priority": 14,
       "passes": false
     },
     {
       "id": "US-015",
-      "title": "Accessibility and overlay foundation",
-      "description": "Set up the AccessibilityService and overlay (SYSTEM_ALERT_WINDOW) infrastructure that screen capture, app launching, and settings toggling all depend on. This is the plumbing — permission requests, service lifecycle, foreground notification. No user-facing features yet, just the foundation.",
-      "testYourself": "Go to settings > Permissions. Enable the accessibility toggle — it takes you to Android's accessibility settings where you grant it. Enable overlay permission. The app shows green checkmarks for both. The foreground service notification appears in the status bar.",
+      "title": "Model storage management",
+      "description": "Show available phone storage vs model size before downloading. Add a delete button to remove downloaded models and free space.",
+      "testYourself": "Before downloading, you see '2.3GB needed, 14GB available'. After downloading, tap delete — model is removed and space is freed.",
       "acceptanceCriteria": [
-        "AccessibilityService declared in manifest and implemented as a shell",
-        "SYSTEM_ALERT_WINDOW permission request flow",
-        "Foreground service with persistent notification (required for MediaProjection)",
-        "Permission status screen in settings showing what's granted and what's not",
-        "Deep links to Android system settings for each permission",
-        "Service lifecycle managed properly (start/stop, survives app close)",
-        "Clear explanation to user of why each permission is needed"
+        "Shows available phone storage vs model size before downloading",
+        "Delete button to remove downloaded models",
+        "Confirmation dialog before deleting",
+        "Storage freed after deletion"
       ],
       "priority": 15,
       "passes": false
     },
     {
       "id": "US-016",
-      "title": "AI sees your screen",
-      "description": "Add a floating button that appears over other apps. Tap it and the AI captures your screen and you can ask about what you're looking at. The screenshot appears in the chat as context. Requires US-015 permissions. Shows a privacy warning before first use — screenshots are sent to a cloud AI for analysis.",
-      "testYourself": "Enable the floating button in settings. Open the Settings app. Tap the floating Open MOS button. A mini chat appears. Ask 'what am I looking at?' — the AI should describe the settings screen. The screenshot shows in the chat.",
+      "title": "Background model downloads",
+      "description": "Model downloads continue if you leave the model manager screen. A notification shows download progress. Download survives navigating away.",
+      "testYourself": "Start a download. Navigate back to the home screen. The download continues — you see a notification with progress. Go back to model manager — progress is still updating.",
       "acceptanceCriteria": [
-        "Floating button visible over all apps (requires SYSTEM_ALERT_WINDOW from US-015)",
-        "Tapping button captures current screen (MediaProjection via foreground service from US-015)",
-        "Privacy warning on first use: 'Screenshots will be sent to [active cloud model] for analysis'",
-        "User must acknowledge the privacy warning before feature activates",
-        "Mini chat overlay opens with the screenshot attached",
-        "Screenshot sent to vision-capable AI (Claude) along with question",
-        "AI responds with awareness of screen content",
-        "Screenshot visible in the chat as an image thumbnail",
-        "Dismiss overlay to return to what you were doing"
+        "Download continues if you leave the screen",
+        "Notification shows download progress",
+        "Returning to model manager shows current progress",
+        "Download survives navigating between screens"
       ],
       "priority": 16,
       "passes": false
     },
     {
       "id": "US-017",
-      "title": "AI opens apps for you",
-      "description": "The AI can now launch apps when you ask. Say 'open calculator' and it opens it. Say 'open settings' and it does. This is the first step of the AI acting on your phone — starting with the simplest possible action. Uses PackageManager intents, not AccessibilityService.",
-      "testYourself": "Say 'open the calculator' — calculator opens. Say 'open settings' — settings opens. Say 'open camera' — camera opens. Say 'open an app that doesn't exist' — AI says it can't find it. Press home to go back to Open MOS after each.",
+      "title": "Integrate local inference engine",
+      "description": "Add llama.cpp or MLC LLM as a dependency and set up the inference pipeline. Load a downloaded model into memory and run a basic completion. No chat UI wiring yet — just the engine.",
+      "testYourself": "Unit/integration test: load a small model, send a prompt, get tokens back. Works on physical device. Emulator uses mock mode.",
       "acceptanceCriteria": [
-        "AI recognizes 'open [app name]' requests",
-        "Matches app names to installed apps (fuzzy matching)",
-        "Launches the app using Android intents via PackageManager",
-        "If app not found, suggests similar names",
-        "No approval needed — opening an app is harmless",
-        "Action logged: 'opened Calculator at 2:31pm'"
+        "llama.cpp or MLC LLM integrated as a dependency",
+        "Can load a downloaded GGUF model file into memory",
+        "Can run inference and get tokens back",
+        "Proper memory management (unload model when done)",
+        "Mock inference mode for emulator development"
       ],
       "priority": 17,
       "passes": false
     },
     {
       "id": "US-018",
-      "title": "AI toggles phone settings",
-      "description": "The AI can toggle system settings for you. 'Turn on wifi', 'turn off bluetooth', 'turn on flashlight', 'set brightness to 50%'. Quick utility actions that make the AI feel useful for everyday tasks.",
-      "testYourself": "Say 'turn on wifi' — wifi toggles on. Say 'turn off wifi' — it turns off. Say 'turn on the flashlight' — flashlight turns on (works on real device, may not on emulator). Say 'set brightness to maximum' — screen gets bright.",
+      "title": "Route messages to local model",
+      "description": "When a local model is selected as active, messages go to on-device inference instead of the cloud API. Chat header shows which model is active. Works without internet.",
+      "testYourself": "Set a downloaded local model as active. Turn on airplane mode. Type a message — you get a response with zero internet.",
       "acceptanceCriteria": [
-        "AI recognizes settings-related requests",
-        "Can toggle: wifi, bluetooth, airplane mode, flashlight",
-        "Can set: screen brightness, volume levels",
-        "Shows confirmation: 'Done — wifi is now on'",
-        "No approval needed for system toggles",
-        "If permission needed that app doesn't have, explains how to grant it"
+        "When local model is active, messages go to local inference instead of API",
+        "Chat shows which model is active in the header",
+        "Works in airplane mode (no internet required)",
+        "Response speed is reasonable (tokens appear within a few seconds)"
       ],
       "priority": 18,
       "passes": false
     },
     {
       "id": "US-019",
-      "title": "AI actions with approval",
-      "description": "For sensitive actions — things that touch your personal data or send something — the AI shows an approval card before acting. 'I want to read your contacts to find Mom's number — Allow / Deny'. You decide.",
-      "testYourself": "Say 'find Mom in my contacts' — AI shows a card: 'I need to access your Contacts — Allow / Deny'. Tap Allow — it searches and shows the result. Say 'send a text to 555-1234 saying hello' — AI shows what it wants to send, you approve or deny.",
+      "title": "Local model error handling",
+      "description": "Handle device limitations gracefully — model too large for RAM, no GPU, slow hardware. Show clear messages instead of crashing.",
+      "testYourself": "Try loading a model that's too big — you see 'Not enough memory' instead of a crash. On a weak device, you see a warning about slow performance.",
       "acceptanceCriteria": [
-        "Approval card UI: action description, data involved, Allow/Deny buttons",
-        "Actions categorized: harmless (auto), sensitive (needs approval)",
-        "Sensitive actions: reading contacts, sending messages, accessing photos, making calls",
-        "Denied actions logged — AI acknowledges the denial gracefully",
-        "Approved actions execute and show confirmation",
-        "Action history viewable: what was proposed, what you decided"
+        "If model is too large for device, show a clear error instead of crashing",
+        "If device lacks GPU capability, show a clear message explaining limitations",
+        "Timeout handling if inference takes too long",
+        "Graceful recovery if model loading fails"
       ],
       "priority": 19,
       "passes": false
     },
     {
       "id": "US-020",
-      "title": "AI memory — remember things",
-      "description": "The AI can remember things you tell it. 'Remember that I'm allergic to peanuts.' Later, in a new conversation, it still knows. Memories are stored locally and injected into future conversations.",
-      "testYourself": "Say 'remember my favorite restaurant is Sushi Palace'. Start a new conversation. Ask 'where should I eat tonight?' — it should mention Sushi Palace. Go to memory viewer — you should see the stored memory there. Delete it — now it no longer remembers.",
+      "title": "Model switcher in chat",
+      "description": "Tap the model name in the chat header to see a dropdown of all available models (local + cloud). Pick one and your next message goes to that model.",
+      "testYourself": "While chatting, tap the model name at the top. A dropdown appears. Tap a different model — the header updates. Send a message — it goes to the new model.",
       "acceptanceCriteria": [
-        "Explicit memory: 'remember that [fact]' stores the fact",
-        "Memories stored in Room database — local only",
-        "Memories injected into AI system prompt for future conversations",
-        "Memory viewer screen: list all stored memories",
-        "Edit and delete individual memories",
-        "Works across conversation sessions"
+        "Model name shown in chat header is tappable",
+        "Dropdown lists all available models (downloaded local + configured cloud)",
+        "Each model shows: name, type (local/cloud), status (available/unavailable)",
+        "Selecting a model switches future messages to that model"
       ],
       "priority": 20,
       "passes": false
     },
     {
       "id": "US-021",
-      "title": "System permissions and notification access",
-      "description": "Set up the permission flows for NotificationListenerService and calendar access that context cards depend on. Guide the user through granting these sensitive permissions with clear explanations of what data is accessed and why.",
-      "testYourself": "Go to settings > Permissions. Tap 'Notification Access' — it takes you to Android system settings to grant it. Tap 'Calendar Access' — permission dialog appears. Both show green checkmarks after granting. Denying shows a clear explanation of what you'll miss.",
+      "title": "Model attribution on messages",
+      "description": "Each message bubble shows a small label of which model generated it. Previous messages stay attributed to their original model even after switching.",
+      "testYourself": "Chat with the cloud model. Switch to local. Send another message. The first response says 'cloud' and the second says 'local' on each bubble.",
       "acceptanceCriteria": [
-        "NotificationListenerService declared in manifest",
-        "Permission request flow for notification access with explanation",
-        "Calendar READ_CALENDAR permission request with explanation",
-        "Permission status shown in settings (granted/denied for each)",
-        "Graceful degradation: context cards work with partial permissions (show what's available)",
-        "Re-request flow if permission was previously denied"
+        "Each message bubble shows a small label of which model generated it",
+        "Previous messages in the conversation stay attributed to their original model",
+        "Model label is subtle (small text, muted color) — doesn't dominate the UI"
       ],
       "priority": 21,
       "passes": false
     },
     {
       "id": "US-022",
-      "title": "Context cards on home screen",
-      "description": "The home screen shows smart cards above the chat — your next meeting, unread messages, weather. The AI figures out what's relevant and surfaces it. The home screen is useful at a glance, before you type anything. Requires notification and calendar permissions from US-021.",
-      "testYourself": "Open the home screen. You should see cards: 'Next event: Team standup in 45 min', 'Unread: 2 messages'. Tap a card — it either opens the app or starts an AI action. Dismiss cards by swiping them away.",
+      "title": "Routing mode settings",
+      "description": "Add a routing mode option in settings: always local, always cloud, or auto. This controls how messages are dispatched.",
+      "testYourself": "Go to settings. Switch routing to 'always local' — all messages go to local. Switch to 'always cloud' — all go to cloud. Switch to 'auto' — it picks for you.",
       "acceptanceCriteria": [
-        "Context card area above the chat on home screen",
-        "Notification listener reads unread notifications and creates cards (requires US-021)",
-        "Calendar provider integration for upcoming events (requires US-021)",
-        "Cards are tappable — open relevant app or trigger AI action",
-        "Cards dismissible with swipe",
-        "Cards update in real-time as notifications arrive",
-        "Clean minimal card design — max 3-4 visible at once",
-        "Works with partial permissions — shows available cards only"
+        "Settings option: routing mode (always local / always cloud / auto)",
+        "Setting persists across app restarts",
+        "Falls back to local if cloud is unavailable (no network)",
+        "Falls back to cloud if no local model downloaded"
       ],
       "priority": 22,
       "passes": false
     },
     {
       "id": "US-023",
+      "title": "Heuristic classifier for auto-routing",
+      "description": "In auto mode, use a keyword/length heuristic to pick local vs cloud. Short simple questions go local, long/creative/complex go to cloud.",
+      "testYourself": "Set routing to auto. Ask 'what is 2+2?' — routes to local. Ask 'write me a poem about the ocean in Shakespeare's style' — routes to cloud.",
+      "acceptanceCriteria": [
+        "Heuristic rules: short queries (<15 words, no creative keywords) go local; longer/complex go cloud",
+        "Creative keywords list: write, compose, explain in detail, analyze, summarize long text, etc.",
+        "Each message shows which model handled it",
+        "Routing decision visible before sending (optional preview in settings)"
+      ],
+      "priority": 23,
+      "passes": false
+    },
+    {
+      "id": "US-024",
+      "title": "Resend message to different model",
+      "description": "Tap a message's model label to resend it to a different model. Useful when auto-routing picks the wrong one.",
+      "testYourself": "Send a message that routes to local. Tap the model label on the response. Choose cloud. The message is resent to cloud and you get a new response.",
+      "acceptanceCriteria": [
+        "User can tap any message's model label to resend to a different model",
+        "New response appears below the original",
+        "Original response stays visible (not replaced)"
+      ],
+      "priority": 24,
+      "passes": false
+    },
+    {
+      "id": "US-025",
+      "title": "Provider list UI",
+      "description": "Add a providers section in settings showing all configured AI services. Each shows name, masked API key, endpoint, and connection status (green/red dot).",
+      "testYourself": "Go to settings > Providers. You see the default cloud provider listed with a green dot. Each entry shows name, masked key, and status.",
+      "acceptanceCriteria": [
+        "Provider list in settings showing all configured AI services",
+        "Each provider shows: name, API key (masked), endpoint URL, connection status",
+        "All API keys stored via EncryptedSharedPreferences"
+      ],
+      "priority": 25,
+      "passes": false
+    },
+    {
+      "id": "US-026",
+      "title": "Add, edit, delete providers",
+      "description": "CRUD operations for providers. Add a new provider by choosing a template (OpenAI, Ollama, custom) and entering credentials. Edit or delete existing ones.",
+      "testYourself": "Tap 'Add Provider'. Choose OpenAI. Paste a key. Save. It appears in the list. Edit it — change the name. Delete it — it's gone.",
+      "acceptanceCriteria": [
+        "Built-in templates: OpenAI, Ollama, Custom (OpenAI-compatible)",
+        "Add provider flow: pick template, enter name, API key, endpoint",
+        "Edit existing provider details",
+        "Delete a provider with confirmation"
+      ],
+      "priority": 26,
+      "passes": false
+    },
+    {
+      "id": "US-027",
+      "title": "Test provider connection",
+      "description": "Add a 'Test Connection' button on each provider that sends a lightweight API call and shows success or failure.",
+      "testYourself": "Add a provider with a valid key. Tap 'Test Connection' — green checkmark, 'Connected'. Change to a bad key — red X, 'Authentication failed'.",
+      "acceptanceCriteria": [
+        "Test connection button on each provider",
+        "Sends a lightweight API call to verify credentials",
+        "Shows success (green) or failure (red) with error message",
+        "Providers available in the model switcher alongside local models"
+      ],
+      "priority": 27,
+      "passes": false
+    },
+    {
+      "id": "US-028",
+      "title": "AccessibilityService shell",
+      "description": "Declare and implement an AccessibilityService as an empty shell in the manifest. Add a permission status screen in settings that shows whether accessibility is granted and deep-links to Android settings to enable it.",
+      "testYourself": "Go to settings > Permissions. The accessibility toggle shows 'Not granted'. Tap it — Android's accessibility settings open. Grant it. Come back — green checkmark.",
+      "acceptanceCriteria": [
+        "AccessibilityService declared in manifest and implemented as a shell",
+        "Permission status screen in settings showing what's granted",
+        "Deep link to Android accessibility settings",
+        "Clear explanation to user of why the permission is needed"
+      ],
+      "priority": 28,
+      "passes": false
+    },
+    {
+      "id": "US-029",
+      "title": "Overlay permission flow",
+      "description": "Add the SYSTEM_ALERT_WINDOW permission request flow. Show status in settings and deep-link to Android's overlay settings.",
+      "testYourself": "Go to settings > Permissions. Overlay shows 'Not granted'. Tap it — system settings open. Grant it. Come back — green checkmark.",
+      "acceptanceCriteria": [
+        "SYSTEM_ALERT_WINDOW permission request flow",
+        "Permission status shown in settings",
+        "Deep link to Android overlay settings",
+        "Clear explanation of why overlay permission is needed"
+      ],
+      "priority": 29,
+      "passes": false
+    },
+    {
+      "id": "US-030",
+      "title": "Foreground service for MediaProjection",
+      "description": "Set up a foreground service with a persistent notification. This is required by Android for MediaProjection (screen capture). Service lifecycle managed properly — starts, stops, survives app close.",
+      "testYourself": "Enable the service. A persistent notification appears in the status bar. Close the app — notification stays. Stop the service — notification disappears.",
+      "acceptanceCriteria": [
+        "Foreground service with persistent notification",
+        "Service lifecycle managed properly (start/stop, survives app close)",
+        "Notification explains what the service is doing",
+        "Service can be stopped from settings"
+      ],
+      "priority": 30,
+      "passes": false
+    },
+    {
+      "id": "US-031",
+      "title": "Floating overlay button",
+      "description": "Add a floating button that appears over all other apps (requires overlay permission). Tapping it will eventually trigger screen capture, but for now it just shows a toast or placeholder action.",
+      "testYourself": "Enable the floating button in settings. Open another app. You see the Open MOS floating button over it. Tap it — placeholder action fires. Drag it to reposition.",
+      "acceptanceCriteria": [
+        "Floating button visible over all apps (requires SYSTEM_ALERT_WINDOW)",
+        "Button can be enabled/disabled from settings",
+        "Tapping button fires a placeholder action",
+        "Button is draggable to reposition"
+      ],
+      "priority": 31,
+      "passes": false
+    },
+    {
+      "id": "US-032",
+      "title": "Screen capture via MediaProjection",
+      "description": "When the floating button is tapped, capture the current screen as a screenshot using MediaProjection via the foreground service. Save the screenshot temporarily.",
+      "testYourself": "Open an app. Tap the floating button. A screenshot is captured — you see a brief confirmation. The screenshot file exists in app storage.",
+      "acceptanceCriteria": [
+        "Tapping floating button captures current screen",
+        "Uses MediaProjection via foreground service",
+        "Screenshot saved as temporary file in app storage",
+        "User prompted to grant screen capture permission on first use"
+      ],
+      "priority": 32,
+      "passes": false
+    },
+    {
+      "id": "US-033",
+      "title": "Privacy consent for screen capture",
+      "description": "Before the first screen capture, show a privacy warning explaining that screenshots will be sent to the active cloud model for analysis. User must acknowledge before the feature activates.",
+      "testYourself": "Tap the floating button for the first time. A warning appears: 'Screenshots will be sent to [model] for analysis'. Accept — capture works. On second use, no warning.",
+      "acceptanceCriteria": [
+        "Privacy warning on first use with clear explanation",
+        "User must acknowledge before feature activates",
+        "Consent stored — don't ask again after accepting",
+        "Settings option to revoke consent and disable the feature"
+      ],
+      "priority": 33,
+      "passes": false
+    },
+    {
+      "id": "US-034",
+      "title": "Screenshot to vision AI",
+      "description": "After capturing a screenshot, open a mini chat overlay with the screenshot attached. Send the screenshot + question to a vision-capable AI. Display the AI's response in the overlay.",
+      "testYourself": "Capture a screenshot of the Settings app. Ask 'what am I looking at?' in the mini chat. The AI describes the settings screen. The screenshot shows as a thumbnail in the chat.",
+      "acceptanceCriteria": [
+        "Mini chat overlay opens with the screenshot attached",
+        "Screenshot sent to vision-capable AI along with question",
+        "AI responds with awareness of screen content",
+        "Screenshot visible in the chat as an image thumbnail",
+        "Dismiss overlay to return to what you were doing"
+      ],
+      "priority": 34,
+      "passes": false
+    },
+    {
+      "id": "US-035",
+      "title": "AI opens apps",
+      "description": "The AI recognizes 'open [app name]' requests and launches the matching app using Android intents via PackageManager. Fuzzy matching for app names. Suggests similar names if not found.",
+      "testYourself": "Say 'open the calculator' — calculator opens. Say 'open an app that doesn't exist' — AI suggests similar names.",
+      "acceptanceCriteria": [
+        "AI recognizes 'open [app name]' requests",
+        "Matches app names to installed apps (fuzzy matching)",
+        "Launches the app using Android intents via PackageManager",
+        "If app not found, suggests similar names",
+        "Action logged: 'opened Calculator at 2:31pm'"
+      ],
+      "priority": 35,
+      "passes": false
+    },
+    {
+      "id": "US-036",
+      "title": "AI toggles phone settings",
+      "description": "The AI recognizes settings-related requests and can toggle wifi, bluetooth, airplane mode, flashlight, brightness, and volume.",
+      "testYourself": "Say 'turn on wifi' — wifi toggles on. Say 'set brightness to maximum' — screen gets bright. Say 'turn on flashlight' — it turns on.",
+      "acceptanceCriteria": [
+        "AI recognizes settings-related requests",
+        "Can toggle: wifi, bluetooth, airplane mode, flashlight",
+        "Can set: screen brightness, volume levels",
+        "Shows confirmation: 'Done — wifi is now on'",
+        "If permission needed that app doesn't have, explains how to grant it"
+      ],
+      "priority": 36,
+      "passes": false
+    },
+    {
+      "id": "US-037",
+      "title": "Action categorization system",
+      "description": "Create a framework that categorizes AI actions as harmless (auto-execute) or sensitive (needs approval). Harmless: open apps, toggle settings. Sensitive: read contacts, send messages, access photos, make calls.",
+      "testYourself": "Open app action runs immediately. Contact lookup action pauses and waits for approval. The categorization is consistent and predictable.",
+      "acceptanceCriteria": [
+        "Actions categorized: harmless (auto), sensitive (needs approval)",
+        "Harmless actions: open apps, toggle settings, basic queries",
+        "Sensitive actions: reading contacts, sending messages, accessing photos, making calls",
+        "Categorization is extensible for future action types"
+      ],
+      "priority": 37,
+      "passes": false
+    },
+    {
+      "id": "US-038",
+      "title": "Approval card UI",
+      "description": "For sensitive actions, show an approval card in the chat: what the AI wants to do, what data it will access, and Allow/Deny buttons. Denied actions are acknowledged gracefully.",
+      "testYourself": "Trigger a sensitive action. A card appears: 'I need to access your Contacts — Allow / Deny'. Tap Allow — it proceeds. Tap Deny — AI says 'No problem, I won't access that'.",
+      "acceptanceCriteria": [
+        "Approval card UI: action description, data involved, Allow/Deny buttons",
+        "Approved actions execute and show confirmation",
+        "Denied actions logged — AI acknowledges the denial gracefully",
+        "Card is visually distinct from regular chat bubbles"
+      ],
+      "priority": 38,
+      "passes": false
+    },
+    {
+      "id": "US-039",
+      "title": "Contacts and SMS integration",
+      "description": "The AI can search contacts and compose text messages (with approval). Say 'find Mom in my contacts' or 'send a text to 555-1234 saying hello' — approval card appears first.",
+      "testYourself": "Say 'find Mom in my contacts' — approval card appears. Allow — it searches and shows results. Say 'text 555-1234 hello' — card shows the message, you approve.",
+      "acceptanceCriteria": [
+        "AI can search contacts by name (requires approval)",
+        "AI can compose and send SMS (requires approval)",
+        "Approval card shows exactly what will be accessed/sent",
+        "Contacts and SMS permissions requested when needed"
+      ],
+      "priority": 39,
+      "passes": false
+    },
+    {
+      "id": "US-040",
+      "title": "Action history log",
+      "description": "A screen showing all past AI actions — what was proposed, what was approved/denied, and what was executed. Full audit trail.",
+      "testYourself": "Go to action history. You see entries like 'Opened Calculator — 2:31pm', 'Read contacts — Approved — 2:45pm', 'Send SMS — Denied — 3:00pm'.",
+      "acceptanceCriteria": [
+        "Action history screen accessible from settings",
+        "Each entry: action description, timestamp, status (auto/approved/denied/executed)",
+        "Filterable by action type or status",
+        "Clear all history option"
+      ],
+      "priority": 40,
+      "passes": false
+    },
+    {
+      "id": "US-041",
+      "title": "Store and retrieve AI memories",
+      "description": "The AI recognizes 'remember that [fact]' and stores the fact in a Room database. Stored memories are injected into the system prompt for future conversations.",
+      "testYourself": "Say 'remember my favorite color is blue'. Start a new conversation. Ask 'what's my favorite color?' — it says blue.",
+      "acceptanceCriteria": [
+        "Explicit memory: 'remember that [fact]' stores the fact",
+        "Memories stored in Room database — local only",
+        "Memories injected into AI system prompt for future conversations",
+        "Works across conversation sessions"
+      ],
+      "priority": 41,
+      "passes": false
+    },
+    {
+      "id": "US-042",
+      "title": "Memory viewer and editor",
+      "description": "A screen listing all stored memories. You can edit the text of any memory or delete individual memories.",
+      "testYourself": "Go to the memory viewer. See your stored memories listed. Tap one — edit its text. Swipe to delete one. Start a chat — deleted memory is no longer referenced.",
+      "acceptanceCriteria": [
+        "Memory viewer screen: list all stored memories",
+        "Edit individual memory text",
+        "Delete individual memories",
+        "Accessible from settings or home screen"
+      ],
+      "priority": 42,
+      "passes": false
+    },
+    {
+      "id": "US-043",
+      "title": "NotificationListenerService setup",
+      "description": "Declare NotificationListenerService in the manifest. Add a permission request flow in settings with a clear explanation of what data is accessed. Show grant status.",
+      "testYourself": "Go to settings > Permissions. Tap 'Notification Access' — Android system settings open. Grant it. Come back — green checkmark.",
+      "acceptanceCriteria": [
+        "NotificationListenerService declared in manifest",
+        "Permission request flow with explanation of what data is accessed",
+        "Permission status shown in settings (granted/denied)",
+        "Re-request flow if permission was previously denied"
+      ],
+      "priority": 43,
+      "passes": false
+    },
+    {
+      "id": "US-044",
+      "title": "Calendar permission flow",
+      "description": "Request READ_CALENDAR permission with a clear explanation. Show grant status in settings. Graceful degradation if denied.",
+      "testYourself": "Go to settings > Permissions. Tap 'Calendar Access' — permission dialog appears. Grant it — green checkmark. Deny it — explanation of what you'll miss.",
+      "acceptanceCriteria": [
+        "Calendar READ_CALENDAR permission request with explanation",
+        "Permission status shown in settings",
+        "Graceful degradation if denied",
+        "Re-request flow if previously denied"
+      ],
+      "priority": 44,
+      "passes": false
+    },
+    {
+      "id": "US-045",
+      "title": "Notification context cards",
+      "description": "The notification listener reads unread notifications and creates context cards on the home screen. Cards show app name, notification title, and a preview. Tapping opens the source app.",
+      "testYourself": "Receive a notification from another app. On the Open MOS home screen, a card appears with the notification summary. Tap it — the source app opens.",
+      "acceptanceCriteria": [
+        "Notification listener reads unread notifications and creates cards",
+        "Cards show app icon, title, and preview text",
+        "Cards update in real-time as notifications arrive",
+        "Tapping a card opens the source app"
+      ],
+      "priority": 45,
+      "passes": false
+    },
+    {
+      "id": "US-046",
+      "title": "Calendar context cards",
+      "description": "Read upcoming calendar events and display them as context cards on the home screen. Show event name and time until it starts.",
+      "testYourself": "You have a calendar event in 45 minutes. On the home screen, a card shows 'Team standup in 45 min'. Tap it — calendar app opens.",
+      "acceptanceCriteria": [
+        "Calendar provider integration for upcoming events",
+        "Cards show event name and time remaining",
+        "Tapping a card opens the calendar app",
+        "Only shows events within the next few hours"
+      ],
+      "priority": 46,
+      "passes": false
+    },
+    {
+      "id": "US-047",
+      "title": "Context card UI — layout, dismiss, limits",
+      "description": "The context card area sits above the chat on the home screen. Cards are dismissible with swipe. Max 3-4 visible at once. Clean minimal design. Works with partial permissions — shows whatever cards are available.",
+      "testYourself": "Home screen shows cards above the chat. Swipe one away — it's dismissed. Only 3-4 show at a time. If you only granted calendar (not notifications), you only see calendar cards.",
+      "acceptanceCriteria": [
+        "Context card area above the chat on home screen",
+        "Cards dismissible with swipe",
+        "Clean minimal card design — max 3-4 visible at once",
+        "Works with partial permissions — shows available cards only",
+        "Smooth animations on dismiss and update"
+      ],
+      "priority": 47,
+      "passes": false
+    },
+    {
+      "id": "US-048",
       "title": "Voice input",
-      "description": "Add a microphone button to the chat. Tap it, speak, your words appear as text in the input box. Simple speech-to-text using Android's built-in recognizer. No text-to-speech yet — just voice in, text out.",
-      "testYourself": "Tap the mic button next to the text input. Say 'what's the weather today'. Your words should appear as text in the input field. Tap send — the message goes to the AI normally. If speech recognition fails, it shows an error.",
+      "description": "Add a microphone button next to the chat input. Tap it, speak, your words appear as text in the input box using Android's built-in SpeechRecognizer.",
+      "testYourself": "Tap the mic button. Say 'what's the weather today'. Your words appear as text in the input field. Edit if needed. Tap send.",
       "acceptanceCriteria": [
         "Mic button next to text input",
         "Tap to start listening, tap again or pause to stop",
@@ -429,14 +735,14 @@
         "Visual feedback while listening (pulsing mic icon)",
         "Microphone permission requested on first use"
       ],
-      "priority": 23,
+      "priority": 48,
       "passes": false
     },
     {
-      "id": "US-024",
+      "id": "US-049",
       "title": "Voice output — AI speaks back",
-      "description": "The AI reads its responses aloud using text-to-speech. Combined with voice input, you can have a hands-free conversation. Toggle TTS on or off in settings.",
-      "testYourself": "Enable voice output in settings. Ask the AI a question. The response should appear as text AND be spoken aloud. Toggle voice output off — now it only shows text. Ask another question — no speech this time.",
+      "description": "The AI reads its responses aloud using Android's TTS engine. Toggle on/off in settings. Stop button to interrupt. Respects silent mode.",
+      "testYourself": "Enable voice output in settings. Ask a question. The response is spoken aloud. Toggle off — next response is text only. Put phone on silent — no speech.",
       "acceptanceCriteria": [
         "Text-to-speech using Android TTS engine",
         "AI responses spoken aloud when voice output is enabled",
@@ -445,7 +751,7 @@
         "Voice speed adjustable in settings",
         "Does not speak when phone is on silent/vibrate"
       ],
-      "priority": 24,
+      "priority": 49,
       "passes": false
     }
   ],
